@@ -29,6 +29,8 @@ declare global {
       NEURODOCK_CLERK_CLIENT_ID: string;
       // Secrets (wrangler `secret put`); optional at the type level.
       NEURODOCK_CLERK_CLIENT_SECRET?: string;
+      // Stable key that signs the tokens the server issues (survives restarts).
+      NEURODOCK_OAUTH_JWT_SIGNING_KEY?: string;
       // ADR 0010 Phase D — opt-in BYOS storage. The Clerk Backend API key
       // (persists the per-user connection in Clerk private_metadata) and the
       // master key that encrypts the BYOS/hosted auth token at rest. Without both,
@@ -49,8 +51,8 @@ declare global {
 export class NeurodockRemoteContainer extends Container {
   // The FastMCP combined server listens on 8000 inside the container.
   defaultPort = 8000;
-  // Sleep the instance after 15 minutes of inactivity, then cold-start on demand.
-  sleepAfter = "15m";
+  // Sleep the instance after an hour idle, then cold-start on demand.
+  sleepAfter = "60m";  // longer than a normal sign-in so the pending OAuth transaction survives
 
   // Forward Worker vars/secrets into the container's process environment so
   // auth.py can pick up the Clerk OAuth configuration. Read from the
@@ -61,6 +63,7 @@ export class NeurodockRemoteContainer extends Container {
     NEURODOCK_CLERK_DOMAIN: env.NEURODOCK_CLERK_DOMAIN,
     NEURODOCK_CLERK_CLIENT_ID: env.NEURODOCK_CLERK_CLIENT_ID,
     NEURODOCK_CLERK_CLIENT_SECRET: env.NEURODOCK_CLERK_CLIENT_SECRET ?? "",
+    NEURODOCK_OAUTH_JWT_SIGNING_KEY: env.NEURODOCK_OAUTH_JWT_SIGNING_KEY ?? "",
     // ADR 0010 Phase D — BYOS storage secrets. Empty string when unset; the
     // server then leaves the opt-in tools un-backed (every call returns the
     // sign-in/enable refusal) rather than failing to boot.

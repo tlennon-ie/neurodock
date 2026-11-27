@@ -17,7 +17,8 @@ by the caller.
 Provider configuration (read only for the selected provider):
 
     clerk:  NEURODOCK_CLERK_DOMAIN, NEURODOCK_CLERK_CLIENT_ID,
-            NEURODOCK_CLERK_CLIENT_SECRET (optional), NEURODOCK_PUBLIC_URL
+            NEURODOCK_CLERK_CLIENT_SECRET (optional), NEURODOCK_PUBLIC_URL,
+            NEURODOCK_OAUTH_JWT_SIGNING_KEY (optional; keeps tokens valid across restarts)
     workos: NEURODOCK_AUTHKIT_DOMAIN, NEURODOCK_PUBLIC_URL
     jwt:    NEURODOCK_OAUTH_ISSUER, NEURODOCK_OAUTH_JWKS_URI,
             NEURODOCK_OAUTH_AUDIENCE, NEURODOCK_PUBLIC_URL
@@ -99,6 +100,10 @@ def build_auth_provider(env: Mapping[str, str]) -> AuthProvider | None:
             # sign-in already gates access. Set True to restore the extra consent step
             # (it confirms the client's redirect URI as an anti-phishing measure).
             require_authorization_consent=False,
+            # Stable signing key for the tokens FastMCP issues to clients. Without
+            # it a fresh key is generated on every container start, which silently
+            # invalidates every connected client's token (the "reconnect" failure).
+            jwt_signing_key=env.get("NEURODOCK_OAUTH_JWT_SIGNING_KEY", "").strip() or None,
         )
 
     if provider == "jwt":

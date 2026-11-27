@@ -48,3 +48,18 @@ def test_jwt_without_config_raises() -> None:
                 "NEURODOCK_PUBLIC_URL": "https://mcp.neurodock.org",
             }
         )
+
+
+def test_clerk_signing_key_is_stable_across_builds_when_configured() -> None:
+    env = {
+        "NEURODOCK_AUTH_PROVIDER": "clerk",
+        "NEURODOCK_CLERK_DOMAIN": "clerk.example.test",
+        "NEURODOCK_CLERK_CLIENT_ID": "client",
+        "NEURODOCK_PUBLIC_URL": "https://mcp.example.test",
+        "NEURODOCK_OAUTH_JWT_SIGNING_KEY": "stable-test-key",
+    }
+    first = build_auth_provider(env)
+    second = build_auth_provider(env)
+    assert first is not None and second is not None
+    # Same configured key -> same signing key, so tokens survive a restart.
+    assert first._jwt_signing_key == second._jwt_signing_key
